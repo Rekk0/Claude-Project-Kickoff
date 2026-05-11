@@ -2,17 +2,41 @@
 
 A Claude Code skill that guides you through a structured project kickoff: from raw idea to a confirmed, fully automated development plan.
 
-## Location
+## Install
+
+**macOS / Linux:**
+
+```bash
+git clone https://github.com/Rekk0/Claude-Project-Kickoff ~/.claude/skills/project-kickoff
+```
+
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/Rekk0/Claude-Project-Kickoff "$env:USERPROFILE\.claude\skills\project-kickoff"
+```
+
+After cloning, restart Claude Code (or start a new session) and the skill is ready. Invoke it with `/project-kickoff` or just describe your idea.
+
+To update later:
+
+```bash
+cd ~/.claude/skills/project-kickoff && git pull
+```
+
+To uninstall, delete the `project-kickoff` directory under `~/.claude/skills/`.
+
+## File layout
 
 ```
-C:\Users\lsy10\.claude\skills\project-kickoff\
+project-kickoff/
 ├── SKILL.md    ← skill instructions (loaded automatically by Claude Code)
 └── README.md   ← this file
 ```
 
 ## What it does
 
-Runs a 6-stage interactive workflow, producing two documents and initializing the autonomous coding agent:
+Runs a 7-stage interactive workflow, producing three documents and initializing the autonomous coding agent:
 
 | Stage | What happens |
 |-------|-------------|
@@ -21,7 +45,8 @@ Runs a 6-stage interactive workflow, producing two documents and initializing th
 | 3 · Design review | You review and confirm (or request changes) — iterates until confirmed |
 | 4 · Draft plan | Writes `implement-plan.md` with phases, steps, token budgets, and quota protocol |
 | 5 · Plan review | You review and confirm — iterates until confirmed |
-| 6 · Kickoff | Writes `PROGRESS.md`, prints a summary with start instructions |
+| 6 · Draft & confirm architecture | Writes `architecture.md`: file/function responsibility map for the coding agent — iterates until confirmed |
+| 7 · Kickoff | Writes `PROGRESS.md`, prints a summary with start instructions |
 
 Claude will not move to the next stage without your explicit confirmation.
 
@@ -45,6 +70,7 @@ After the skill completes, your project directory will contain:
 |------|---------|
 | `project-design.md` | Product design: vision, features, architecture, UX, risks |
 | `implement-plan.md` | Phased implementation plan with token budgets and quota management |
+| `architecture.md` | File and function responsibility map; the coding agent reads and updates this as it works |
 | `PROGRESS.md` | Initialized progress tracker for the autonomous coding agent |
 
 ## Starting the coding agent
@@ -53,7 +79,7 @@ After kickoff, open a **new** Claude Code session in your project directory and 
 
 > "Start the project, follow implement-plan"
 
-The agent will read `PROGRESS.md` → find the first step → begin executing.
+The agent will read `PROGRESS.md` → find the first step → consult `architecture.md` for file/function responsibilities → begin executing.
 
 ## How the coding agent runs autonomously
 
@@ -61,9 +87,15 @@ The generated `implement-plan.md` includes a built-in protocol:
 
 - **Token quota guard**: tracks tokens spent per 5-hour window; pauses automatically if the next step would exceed the limit
 - **Phase cleanup**: after each phase checkpoint, the agent writes a phase summary to `PROGRESS.md`, syncs decisions to memory files, runs `/clear`, and resumes in a fresh context window
+- **Architecture sync**: any new file, renamed file, or changed function signature must be reflected in `architecture.md` in the same step
 - **Resume on restart**: any new session reads `PROGRESS.md` first and continues from `next_step`
 
 ## Requirements
 
 - Claude Code CLI
+- Git (for install)
 - A project directory to work in (can be empty)
+
+## License
+
+MIT
