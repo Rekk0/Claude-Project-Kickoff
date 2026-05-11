@@ -4,27 +4,27 @@ A Claude Code skill that guides you through a structured project kickoff: from r
 
 ## Install
 
-**macOS / Linux:**
+Using the [`skills`](https://github.com/vercel-labs/skills) CLI (recommended — cross-platform, works with Claude Code, Codex, Cursor, OpenCode, and more):
 
 ```bash
+npx skills add Rekk0/Claude-Project-Kickoff
+```
+
+The CLI auto-detects `SKILL.md` at the repo root and installs into the right location for your agent. After install, restart Claude Code (or start a new session) and invoke with `/project-kickoff`, or just describe your idea.
+
+**Manual install** (if you'd rather skip the CLI):
+
+```bash
+# macOS / Linux
 git clone https://github.com/Rekk0/Claude-Project-Kickoff ~/.claude/skills/project-kickoff
 ```
 
-**Windows (PowerShell):**
-
 ```powershell
+# Windows (PowerShell)
 git clone https://github.com/Rekk0/Claude-Project-Kickoff "$env:USERPROFILE\.claude\skills\project-kickoff"
 ```
 
-After cloning, restart Claude Code (or start a new session) and the skill is ready. Invoke it with `/project-kickoff` or just describe your idea.
-
-To update later:
-
-```bash
-cd ~/.claude/skills/project-kickoff && git pull
-```
-
-To uninstall, delete the `project-kickoff` directory under `~/.claude/skills/`.
+To uninstall, remove the `project-kickoff` directory under `~/.claude/skills/` (or use `npx skills remove project-kickoff`).
 
 ## File layout
 
