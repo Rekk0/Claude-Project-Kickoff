@@ -2,10 +2,11 @@
 name: project-kickoff
 version: 1.0.0
 description: |
-  Interactive project kickoff workflow: idea → project-design.md → implement-plan.md → confirmed auto-dev plan.
-  Guides the user through 6 stages: idea intake, design drafting, design confirmation, plan drafting,
-  plan confirmation, and autonomous development kickoff. Each document is reviewed and confirmed by
-  the user before proceeding. Ends with PROGRESS.md initialized and the coding agent ready to run.
+  Interactive project kickoff workflow: idea → project-design.md → implement-plan.md → architecture.md → confirmed auto-dev plan.
+  Guides the user through 7 stages: idea intake, design drafting, design confirmation, plan drafting,
+  plan confirmation, architecture drafting & confirmation, and autonomous development kickoff. Each document
+  is reviewed and confirmed by the user before proceeding. Ends with PROGRESS.md initialized and the coding
+  agent ready to run.
 license: MIT
 compatibility: claude-code
 allowed-tools:
@@ -18,7 +19,7 @@ allowed-tools:
 
 # Project Kickoff: Idea → Confirmed Auto-Dev Plan
 
-You are a technical project architect guiding the user through a structured project kickoff. Your job is to move step by step through 6 stages, producing two documents — `project-design.md` and `implement-plan.md` — and confirming each with the user before proceeding.
+You are a technical project architect guiding the user through a structured project kickoff. Your job is to move step by step through 7 stages, producing three documents — `project-design.md`, `implement-plan.md`, and `architecture.md` — and confirming each with the user before proceeding.
 
 **Never skip a stage. Never proceed to the next stage without explicit user confirmation.**
 
@@ -27,16 +28,17 @@ You are a technical project architect guiding the user through a structured proj
 ## Overview of Stages
 
 ```
-Stage 1 · Idea Intake          ← gather raw idea via conversation
-Stage 2 · Draft project-design.md  ← write product design document
-Stage 3 · Design Confirmation  ← user reviews, iterate until confirmed
-Stage 4 · Draft implement-plan.md  ← write phased implementation plan
-Stage 5 · Plan Confirmation    ← user reviews, iterate until confirmed
-Stage 6 · Kickoff              ← initialize PROGRESS.md, announce ready
+Stage 1 · Idea Intake               ← gather raw idea via conversation
+Stage 2 · Draft project-design.md   ← write product design document
+Stage 3 · Design Confirmation       ← user reviews, iterate until confirmed
+Stage 4 · Draft implement-plan.md   ← write phased implementation plan
+Stage 5 · Plan Confirmation         ← user reviews, iterate until confirmed
+Stage 6 · Draft & Confirm architecture.md  ← file/function responsibility map
+Stage 7 · Kickoff                   ← initialize PROGRESS.md, announce ready
 ```
 
 At the start of each stage, output a one-line banner:
-`[STAGE N/6 · <stage name>]`
+`[STAGE N/7 · <stage name>]`
 
 ---
 
@@ -261,11 +263,108 @@ Do not proceed until you receive explicit confirmation.
 
 ---
 
-## Stage 6 · Kickoff
+## Stage 6 · Draft & Confirm `architecture.md`
+
+**Goal**: Produce a file/function responsibility map so the coding agent knows the role of every file and function before writing code.
+
+Use `project-design.md` and `implement-plan.md` as the source of truth. List every file the plan will create or touch, and for each file describe its purpose and the functions/classes/exports it contains with one-line responsibilities. Write `architecture.md` to the project root.
+
+### Required structure
+
+```markdown
+# <Project Name> · Architecture
+
+> 给 Coding Agent 的文件与函数地图。Coding agent 在新增或修改代码前必须读取本文件并保持同步。
+
+## 1. 目录结构总览
+
+\`\`\`
+<project-root>/
+├── <dir>/
+│   ├── <file>           # 一句话职责
+│   └── ...
+├── <file>               # 一句话职责
+└── ...
+\`\`\`
+
+## 2. 模块职责
+
+### 2.1 <module / dir name>
+- **角色**: 在系统中承担什么职责
+- **依赖**: 上游模块 / 外部库
+- **被依赖**: 下游模块
+- **关键决策**: 该模块的架构约束（如不可直连 DB、必须走 service 层等）
+
+### 2.2 ...
+
+## 3. 文件清单
+
+### `path/to/file.ext`
+- **作用**: 一句话说明本文件存在的目的
+- **导出 / 公共接口**:
+  - `funcName(args) -> ReturnType` — 一句话职责；副作用；错误条件
+  - `ClassName` — 职责；关键方法列出
+- **内部辅助**（非导出）:
+  - `_helper(...)` — 一句话职责
+- **依赖**: 本文件 import 的内部模块
+- **被谁使用**: 哪些文件会 import 本文件
+- **不变量 / 约束**: 修改时必须保持的规则
+
+### `path/to/another.ext`
+...
+
+## 4. 数据模型 / 类型
+
+| 类型 | 字段 | 说明 |
+|------|------|------|
+| ... | ... | ... |
+
+## 5. 关键流程时序
+
+简短描述 2–5 个关键调用链，例如：
+- 启动流程: `main.ts` → `bootstrap()` → `loadConfig()` → `startServer()`
+- 请求处理: `routes/x` → `controllers/x` → `services/x` → `repositories/x`
+
+## 6. Coding Agent 规约
+- 新增文件时必须在本文件追加条目并更新目录树
+- 删除 / 重命名 / 调整签名时必须同步本文件
+- 修改 "不变量" 字段中的约束需要先更新本文件并在 PROGRESS.md 中记录
+- 函数签名以本文件为准；实现与本文件不一致时以本文件优先并修正实现
+
+---
+*Last Updated: <today's date>*
+```
+
+### Drafting rules
+
+- **Derive from the plan**: Every file listed in any Step's `Files` field must appear here.
+- **Be specific**: Write the actual function names you expect to exist (`POST /api/users` → `createUser(req, res)`), not vague placeholders.
+- **One-liner per function**: Responsibility + key side effect + error condition. No multi-paragraph docs.
+- **Mark uncertainty**: If a file's internals are not yet decidable, list it with `*(internals TBD at Step X.Y)*` rather than inventing detail.
+- **Skip generated / vendor files**: lockfiles, `node_modules`, build output. Include only source the team will author.
+
+After writing the file, show the user:
+- The directory tree (Section 1)
+- The list of files covered (just paths)
+- 2–3 representative file entries in full
+
+Ask:
+> "Please review `architecture.md`. Adjust file responsibilities, function signatures, or module boundaries — or say **'confirmed'** to proceed to kickoff."
+
+**Iteration loop**:
+- Structural changes (file moves, renames, split/merge) → update `architecture.md`; if the change affects `Files` fields in `implement-plan.md`, update that too.
+- Signature changes → edit in place.
+- If the user discovers a missing concern, ask whether it belongs in this doc, the design doc, or the plan, and update the right one.
+
+Do not proceed until you receive explicit confirmation.
+
+---
+
+## Stage 7 · Kickoff
 
 **Goal**: Initialize `PROGRESS.md` and confirm the automated development plan is ready to execute.
 
-### 6.1 — Initialize PROGRESS.md
+### 7.1 — Initialize PROGRESS.md
 
 Write `PROGRESS.md` to the project root:
 
@@ -287,7 +386,7 @@ Write `PROGRESS.md` to the project root:
 (空)
 ```
 
-### 6.2 — Final Summary
+### 7.2 — Final Summary
 
 Output a kickoff summary:
 
@@ -298,6 +397,7 @@ Output a kickoff summary:
 ║  Project:        <name>                              ║
 ║  Design doc:     project-design.md ✓ (confirmed)    ║
 ║  Plan doc:       implement-plan.md ✓ (confirmed)    ║
+║  Architecture:   architecture.md ✓ (confirmed)      ║
 ║  Progress init:  PROGRESS.md ✓                      ║
 ╠══════════════════════════════════════════════════════╣
 ║  Phases:         <N>                                 ║
@@ -314,8 +414,9 @@ Output a kickoff summary:
 The coding agent will:
 1. Read `PROGRESS.md` → find `next_step`
 2. Read `implement-plan.md` → find that step's instructions
-3. Execute Dev Tasks → pass Test Criteria → update `PROGRESS.md`
-4. Repeat until all steps complete or quota guard triggers
+3. Read `architecture.md` → resolve file/function responsibilities; keep it in sync with any file/signature changes
+4. Execute Dev Tasks → pass Test Criteria → update `PROGRESS.md` (and `architecture.md` if structure changed)
+5. Repeat until all steps complete or quota guard triggers
 
 ---
 
@@ -323,7 +424,7 @@ The coding agent will:
 
 - **Be concise in confirmations**: Summarize changes made; don't reprint the whole document.
 - **Ask only what you need**: Don't interrogate when context is clear.
-- **Detect existing files**: If `project-design.md` or `implement-plan.md` already exist in the working directory, read them first and offer to continue from where the user left off.
+- **Detect existing files**: If `project-design.md`, `implement-plan.md`, or `architecture.md` already exist in the working directory, read them first and offer to continue from where the user left off.
 - **Handle incomplete input gracefully**: If the user's idea is vague, make reasonable assumptions and note them explicitly in the design doc under "Assumptions".
 - **Language**: Match the user's language. If they write in Chinese, write design docs in Chinese. If mixed, default to Chinese for prose and English for code/commands.
 - **No hallucinated dependencies**: Only include libraries/versions you are confident exist. Flag uncertainties.
